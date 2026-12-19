@@ -110,6 +110,9 @@ npm run build
 npm run preview
 ```
 
+在线预览：
+GitHub Pages：https://stannardgg.github.io/miniworld/
+
 ---
 
 ## 相关文档
