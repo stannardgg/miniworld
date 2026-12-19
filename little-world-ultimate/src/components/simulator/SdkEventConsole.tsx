@@ -10,6 +10,9 @@ const EVENT_COLOR_MAP: Record<string, string> = {
   collectCapsule: 'text-rose-400',
   publishCapability: 'text-emerald-300',
   openCapability: 'text-cyan-300',
+  aiStreamStart: 'text-sky-300',
+  aiStreamAbort: 'text-amber-300',
+  aiStreamDone: 'text-emerald-300',
 };
 
 function formatPayloadPreview(payload: unknown): string {
@@ -87,10 +90,10 @@ export function SdkEventConsole() {
       {expanded && (
         <div
           ref={listRef}
-          className="max-h-[144px] min-h-[76px] overflow-y-auto px-2.5 py-2 font-mono text-[11px]"
+          className="max-h-[112px] min-h-[56px] overflow-y-auto px-2.5 py-1.5 font-mono text-[11px] xl:max-h-[136px]"
         >
           {sdkLogs.length === 0 ? (
-            <div className="flex h-[56px] items-center justify-center text-slate-500">
+            <div className="flex h-[44px] items-center justify-center text-slate-500">
               点击手机框内任意互动按钮，实时监听 mockHostSdk.emit(...) 事件流
             </div>
           ) : (

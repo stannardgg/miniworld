@@ -1,22 +1,79 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Battery, ShieldAlert, Sparkles, Volume2, Wifi } from 'lucide-react';
 import { useWorkbenchStore } from '../../store/useWorkbenchStore';
 import { CapabilityRenderer } from './CapabilityRenderer';
+
+const PHONE_BASE_WIDTH = 375;
+const PHONE_BASE_HEIGHT = 812;
+const STAGE_PADDING_X = 16;
+const STAGE_PADDING_Y = 12;
+const MIN_SCALE = 0.42;
 
 export function PhoneSimulator() {
   const simulatorTheme = useWorkbenchStore((s) => s.simulatorTheme);
   const dynamicIsland = useWorkbenchStore((s) => s.dynamicIsland);
   const jsonValid = useWorkbenchStore((s) => s.jsonParseResult.valid);
 
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const updateScale = () => {
+      const availW = Math.max(0, el.clientWidth - STAGE_PADDING_X);
+      const isDesktopSplit = window.matchMedia('(min-width: 1024px)').matches;
+
+      if (isDesktopSplit) {
+        const availH = Math.max(0, el.clientHeight - STAGE_PADDING_Y);
+        if (availW === 0 || availH === 0) return;
+        const next = Math.min(1, availW / PHONE_BASE_WIDTH, availH / PHONE_BASE_HEIGHT);
+        setScale(Math.max(MIN_SCALE, Number(next.toFixed(4))));
+      } else {
+        if (availW === 0) return;
+        const next = Math.min(1, availW / PHONE_BASE_WIDTH);
+        setScale(Math.max(MIN_SCALE, Number(next.toFixed(4))));
+      }
+    };
+
+    updateScale();
+
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(el);
+    window.addEventListener('resize', updateScale);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateScale);
+    };
+  }, []);
+
   const isDark = simulatorTheme === 'dark';
+  const scaledWidth = Math.round(PHONE_BASE_WIDTH * scale);
+  const scaledHeight = Math.round(PHONE_BASE_HEIGHT * scale);
 
   return (
-    <div className="relative flex flex-col items-center">
-      {/* 严格按 375×812 比例呈现的仿真机身 */}
+    <div
+      ref={stageRef}
+      className="relative flex w-full items-center justify-center lg:h-full lg:min-h-0"
+    >
       <div
-        className="relative w-[340px] max-w-full aspect-[375/812] rounded-[48px] bg-[#111827] p-[11px] shadow-phone ring-1 ring-slate-900/20 xl:w-[366px]"
-        aria-label="375×812 手机实时预览沙盒"
+        style={{ width: scaledWidth, height: scaledHeight }}
+        className="relative shrink-0 lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2"
       >
+        {/* 严格按 375×812 比例呈现的仿真机身，随可视区域等比自适应缩放 */}
+        <div
+          style={{
+            width: PHONE_BASE_WIDTH,
+            height: PHONE_BASE_HEIGHT,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+          className="relative rounded-[48px] bg-[#111827] p-[11px] shadow-phone ring-1 ring-slate-900/20"
+          aria-label="375×812 手机实时预览沙盒"
+        >
         {/* 侧边物理按键细节 */}
         <span
           aria-hidden="true"
@@ -165,6 +222,7 @@ export function PhoneSimulator() {
               }`}
             />
           </div>
+        </div>
         </div>
       </div>
     </div>

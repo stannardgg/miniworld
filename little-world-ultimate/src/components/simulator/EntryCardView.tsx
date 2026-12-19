@@ -1,14 +1,17 @@
+import { useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Mic, Sparkles } from 'lucide-react';
+import { ArrowRight, Mic } from 'lucide-react';
 import { mockHostSdk } from '../../bridge/mockHostSdk';
 import { CAPABILITY_ZONES } from '../../data/presets';
 import { useWorkbenchStore } from '../../store/useWorkbenchStore';
 import { CapabilityIcon } from '../common/CapabilityIcon';
+import { AiStreamPanel, type AiStreamPanelHandle } from './AiStreamPanel';
 
 export function EntryCardView() {
   const draft = useWorkbenchStore((s) => s.draft);
   const simulatorTheme = useWorkbenchStore((s) => s.simulatorTheme);
   const setSimulatorView = useWorkbenchStore((s) => s.setSimulatorView);
+  const streamPanelRef = useRef<AiStreamPanelHandle | null>(null);
 
   const isDark = simulatorTheme === 'dark';
   const zoneMeta = CAPABILITY_ZONES.find((z) => z.id === draft.zone) ?? CAPABILITY_ZONES[0];
@@ -23,7 +26,7 @@ export function EntryCardView() {
   };
 
   return (
-    <div className="flex h-full flex-col px-5 pb-6 pt-3">
+    <div className="flex h-full flex-col overflow-y-auto px-5 pb-5 pt-3">
       {/* 小小世界顶部导航 */}
       <div className="flex items-center justify-between">
         <div>
@@ -58,7 +61,7 @@ export function EntryCardView() {
             handleOpenCapability();
           }
         }}
-        className={`mt-5 cursor-pointer overflow-hidden rounded-[28px] border p-5 transition-colors ${
+        className={`mt-4 cursor-pointer overflow-hidden rounded-[26px] border p-4 transition-colors ${
           isDark
             ? 'border-white/10 bg-slate-900/90 shadow-xl'
             : 'border-slate-200/80 bg-white shadow-card-hover'
@@ -102,31 +105,41 @@ export function EntryCardView() {
           </p>
         </div>
 
-        {/* 试试这样唤醒我 */}
+        {/* 试试这样唤醒我（点击任意唤醒词可立即触发下方 AI 模拟流式回复） */}
         <div
-          className={`mt-5 rounded-2xl p-3.5 ${
+          className={`mt-4 rounded-2xl p-3 ${
             isDark ? 'bg-white/5' : 'bg-slate-50'
           }`}
         >
-          <div className="flex items-center gap-1.5 text-[11px] font-medium opacity-75">
-            <Mic className="h-3.5 w-3.5" style={{ color: draft.themeColor }} aria-hidden="true" />
-            <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>
-              试试这样唤醒我
+          <div className="flex items-center justify-between gap-1.5 text-[11px] font-medium opacity-80">
+            <span className="inline-flex items-center gap-1.5">
+              <Mic className="h-3.5 w-3.5" style={{ color: draft.themeColor }} aria-hidden="true" />
+              <span className={isDark ? 'text-slate-300' : 'text-slate-600'}>
+                试试这样唤醒我
+              </span>
+            </span>
+            <span className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
+              点词可连点试流
             </span>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {draft.wakeWords.length > 0 ? (
               draft.wakeWords.slice(0, 4).map((word) => (
-                <span
+                <button
                   key={word}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    streamPanelRef.current?.triggerPrompt(word);
+                  }}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition active:scale-95 ${
                     isDark
-                      ? 'bg-white/10 text-slate-100'
-                      : 'bg-white text-slate-700 shadow-sm ring-1 ring-slate-200/70'
+                      ? 'bg-white/10 text-slate-100 hover:bg-white/20'
+                      : 'bg-white text-slate-700 shadow-sm ring-1 ring-slate-200/70 hover:ring-slate-300'
                   }`}
                 >
                   “{word}”
-                </span>
+                </button>
               ))
             ) : (
               <span className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
@@ -138,7 +151,7 @@ export function EntryCardView() {
 
         {/* 主行动按钮 */}
         <div
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
           style={{ backgroundColor: draft.themeColor }}
         >
           <span>点开立即体验</span>
@@ -146,19 +159,8 @@ export function EntryCardView() {
         </div>
       </motion.div>
 
-      {/* 底部提示卡 */}
-      <div
-        className={`mt-auto rounded-2xl border p-3.5 ${
-          isDark
-            ? 'border-white/10 bg-white/5 text-slate-300'
-            : 'border-slate-200/70 bg-white/70 text-slate-600'
-        }`}
-      >
-        <div className="flex items-center gap-2 text-xs font-medium">
-          <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: draft.themeColor }} />
-          <span>点击上方卡片即可进入真可玩运行态</span>
-        </div>
-      </div>
+      {/* AI 模拟流式回复与 AbortController 快速连点中断面板 */}
+      <AiStreamPanel ref={streamPanelRef} />
     </div>
   );
 }

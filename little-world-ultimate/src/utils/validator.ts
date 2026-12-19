@@ -1,6 +1,7 @@
 import type {
   CapabilityDraft,
   EatWheelConfig,
+  FocusTimerConfig,
   GateCheckItem,
   JsonParseResult,
   MoodCapsuleConfig,
@@ -116,6 +117,28 @@ export function validateTemplatePayload(
     );
     if (invalidItem) {
       return 'moods 列表中存在缺少心情名称（label）或治愈文案（quote）的条目';
+    }
+    return undefined;
+  }
+
+  if (templateId === 'focus_timer') {
+    const sessions = (data as Partial<FocusTimerConfig>).sessions;
+    if (!Array.isArray(sessions) || sessions.length < 2) {
+      return '番茄钟配置中的 sessions 数组至少需要包含 2 个专注场景';
+    }
+    const invalidItem = sessions.find(
+      (item) =>
+        !item ||
+        typeof item !== 'object' ||
+        typeof item.label !== 'string' ||
+        !item.label.trim() ||
+        typeof item.durationMin !== 'number' ||
+        !Number.isFinite(item.durationMin) ||
+        item.durationMin < 1 ||
+        item.durationMin > 180
+    );
+    if (invalidItem) {
+      return 'sessions 列表中存在缺少场景名称（label）或时长（durationMin 需在 1–180 分钟之间）的条目';
     }
     return undefined;
   }

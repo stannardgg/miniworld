@@ -7,11 +7,13 @@ export type SfxName =
   | 'wheel-tick'
   | 'capsule-collect';
 
+const AUDIO_BASE = `${import.meta.env.BASE_URL}audio`;
+
 const DEFAULT_MOOD_AUDIO_MAP: Record<string, { url: string; defaultQuote: string }> =
   MOOD_CAPSULE_DEFAULT_CONFIG.moods.reduce(
     (acc, item) => {
       acc[item.id] = {
-        url: `/audio/mood-${item.id}.mp3?v=2`,
+        url: `${AUDIO_BASE}/mood-${item.id}.mp3?v=2`,
         defaultQuote: item.quote,
       };
       return acc;
@@ -46,7 +48,7 @@ function getAudioContext(): AudioContext | null {
 export function preloadWheelTick(): void {
   const ctx = getAudioContext();
   if (!ctx || wheelTickBuffer || wheelTickLoading) return;
-  wheelTickLoading = fetch(`/audio/wheel-tick.mp3?${SFX_VERSION}`)
+  wheelTickLoading = fetch(`${AUDIO_BASE}/wheel-tick.mp3?${SFX_VERSION}`)
     .then((res) => res.arrayBuffer())
     .then((buf) => ctx.decodeAudioData(buf))
     .then((decoded) => {
@@ -94,7 +96,7 @@ export function playSfx(
     return null;
   }
   try {
-    const audio = new Audio(`/audio/${name}.mp3?${SFX_VERSION}`);
+    const audio = new Audio(`${AUDIO_BASE}/${name}.mp3?${SFX_VERSION}`);
     audio.preload = 'auto';
     audio.volume = options?.volume ?? 0.9;
     if (options?.playbackRate && Number.isFinite(options.playbackRate)) {
@@ -175,5 +177,49 @@ export function stopSpeechSynthesis(): void {
     } catch {
       // ignore
     }
+  }
+}
+
+/**
+ * 使用 Web Audio API 合成柔和的专注钟提示音（零外置音频依赖）
+ */
+export function playFocusChime(kind: 'start' | 'pause' | 'complete'): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+    const notes: Array<{ freq: number; offset: number; duration: number; gain: number }> =
+      kind === 'start'
+        ? [
+            { freq: 523.25, offset: 0, duration: 0.22, gain: 0.14 },
+            { freq: 659.25, offset: 0.1, duration: 0.34, gain: 0.14 },
+          ]
+        : kind === 'pause'
+          ? [{ freq: 440, offset: 0, duration: 0.18, gain: 0.1 }]
+          : [
+              { freq: 523.25, offset: 0, duration: 0.35, gain: 0.15 },
+              { freq: 659.25, offset: 0.11, duration: 0.38, gain: 0.14 },
+              { freq: 783.99, offset: 0.22, duration: 0.42, gain: 0.14 },
+              { freq: 1046.5, offset: 0.34, duration: 0.65, gain: 0.16 },
+            ];
+
+    notes.forEach(({ freq, offset, duration, gain }) => {
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      osc.type = kind === 'complete' ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now + offset);
+
+      gainNode.gain.setValueAtTime(0.0001, now + offset);
+      gainNode.gain.exponentialRampToValueAtTime(gain, now + offset + 0.02);
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
+
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + duration + 0.03);
+    });
+  } catch {
+    // ignore audio synth errors
   }
 }

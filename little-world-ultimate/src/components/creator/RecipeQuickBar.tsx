@@ -4,7 +4,7 @@ import { useWorkbenchStore } from '../../store/useWorkbenchStore';
 import type { PresetTemplateId } from '../../types/capability';
 import { CapabilityIcon } from '../common/CapabilityIcon';
 
-const RECIPE_ORDER: PresetTemplateId[] = ['eat_wheel', 'mood_capsule'];
+const RECIPE_ORDER: PresetTemplateId[] = ['eat_wheel', 'mood_capsule', 'focus_timer'];
 
 export function RecipeQuickBar() {
   const activeTemplateId = useWorkbenchStore((s) => s.draft.templateId);

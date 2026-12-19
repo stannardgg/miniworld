@@ -2,7 +2,7 @@
 export type CapabilityZone = 'ability_hall' | 'game_house' | 'mini_theater';
 
 /** 预设模板类型 */
-export type PresetTemplateId = 'eat_wheel' | 'mood_capsule';
+export type PresetTemplateId = 'eat_wheel' | 'mood_capsule' | 'focus_timer';
 
 /** 右侧沙盒运行态（四态调试之一） */
 export type SimulatorStatus = 'normal' | 'loading' | 'error';
@@ -65,6 +65,23 @@ export interface MoodCapsuleConfig {
   voiceLabel: string;
   voiceId: string;
   moods: MoodCapsuleItem[];
+}
+
+/** 专注场景条目 */
+export interface FocusSessionOption {
+  id: string;
+  label: string;
+  tag: string;
+  durationMin: number;
+  accent: string;
+  encourageTip: string;
+}
+
+/** 《轻专注番茄钟》配置结构 */
+export interface FocusTimerConfig {
+  subtitle: string;
+  completeTitle: string;
+  sessions: FocusSessionOption[];
 }
 
 /** 能力草稿核心数据结构 */

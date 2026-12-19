@@ -47,14 +47,17 @@ export default function App() {
           {/* 右侧 45%：375×812 实时手机沙盒 + 四态栏 + SDK 事件监听台 */}
           <aside
             aria-label="手机沙盒实时预览与调试台"
-            className="flex w-full flex-col items-center justify-between gap-4 border-t border-slate-200/80 bg-slate-100/70 px-5 py-6 lg:sticky lg:top-0 lg:h-screen lg:w-[45%] lg:border-l lg:border-t-0 lg:px-7 lg:py-5"
+            className="flex w-full flex-col items-center gap-3 border-t border-slate-200/80 bg-slate-100/70 px-5 py-6 lg:sticky lg:top-0 lg:h-dvh lg:w-[45%] lg:overflow-hidden lg:border-l lg:border-t-0 lg:px-6 lg:py-4"
           >
-            <div className="flex w-full max-w-[440px] flex-col items-center gap-3.5">
+            <div className="flex w-full max-w-[440px] shrink-0 justify-center">
               <AddonToolbar />
+            </div>
+
+            <div className="flex min-h-0 w-full flex-1 items-center justify-center">
               <PhoneSimulator />
             </div>
 
-            <div className="w-full max-w-[440px]">
+            <div className="w-full max-w-[440px] shrink-0">
               <SdkEventConsole />
             </div>
           </aside>

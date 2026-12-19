@@ -416,6 +416,7 @@ mockHostSdk.subscribe((event) => {
       tired: '已开启温柔模式',
       encouraged: '为你加油打气',
       calm: '进入放空频道',
+      focused: '已进入专注心流',
     };
     store.triggerIsland(
       {
@@ -456,6 +457,82 @@ mockHostSdk.subscribe((event) => {
         accentColor: accent,
       },
       2400
+    );
+  } else if (event.eventName === 'startFocus') {
+    const payload = (event.payload ?? {}) as { session?: string; durationMin?: number };
+    store.triggerIsland(
+      {
+        mode: 'sound',
+        title: '专注心流已开启',
+        subtitle: payload.session
+          ? `${payload.session} · ${payload.durationMin ?? 25} 分钟`
+          : '保持节奏，不被打扰',
+        accentColor: accent,
+      },
+      2600
+    );
+  } else if (event.eventName === 'pauseFocus') {
+    store.triggerIsland(
+      {
+        mode: 'info',
+        title: '专注已暂停',
+        subtitle: '稍作歇息，随时继续',
+        accentColor: accent,
+      },
+      2200
+    );
+  } else if (event.eventName === 'completeFocus') {
+    const payload = (event.payload ?? {}) as { session?: string; completedCount?: number };
+    store.triggerIsland(
+      {
+        mode: 'mood',
+        title: '专注打卡完成',
+        subtitle: payload.session
+          ? `已完成「${payload.session}」· 今日第 ${payload.completedCount ?? 1} 次`
+          : '干得漂亮，休息一下吧',
+        accentColor: accent,
+      },
+      3200
+    );
+  } else if (event.eventName === 'aiStreamStart') {
+    const payload = (event.payload ?? {}) as { requestId?: number; prompt?: string };
+    store.triggerIsland(
+      {
+        mode: 'voice',
+        title: `AI 流式回复中 #${payload.requestId ?? ''}`,
+        subtitle: payload.prompt ? `响应「${payload.prompt}」` : '正在建立流式响应...',
+        accentColor: accent,
+      },
+      2600
+    );
+  } else if (event.eventName === 'aiStreamAbort') {
+    const payload = (event.payload ?? {}) as {
+      abortedRequestId?: number;
+      nextRequestId?: number | null;
+      reason?: string;
+    };
+    store.triggerIsland(
+      {
+        mode: 'info',
+        title: `已中断旧请求 #${payload.abortedRequestId ?? ''}`,
+        subtitle:
+          payload.reason === 'superseded_by_new_request' && payload.nextRequestId
+            ? `AbortController 切换至 #${payload.nextRequestId}`
+            : 'AbortController 已终止流式输出',
+        accentColor: '#F59E0B',
+      },
+      2400
+    );
+  } else if (event.eventName === 'aiStreamDone') {
+    const payload = (event.payload ?? {}) as { requestId?: number; totalChars?: number };
+    store.triggerIsland(
+      {
+        mode: 'mood',
+        title: `流式回复完成 #${payload.requestId ?? ''}`,
+        subtitle: payload.totalChars ? `共输出 ${payload.totalChars} 字` : '本次回复已结束',
+        accentColor: accent,
+      },
+      2000
     );
   }
 });

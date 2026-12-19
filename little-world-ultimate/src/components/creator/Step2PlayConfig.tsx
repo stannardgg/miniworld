@@ -15,7 +15,11 @@ import {
 } from 'lucide-react';
 import { PRESET_RECIPES, THEME_SWATCHES } from '../../data/presets';
 import { useWorkbenchStore } from '../../store/useWorkbenchStore';
-import type { EatWheelConfig, MoodCapsuleConfig } from '../../types/capability';
+import type {
+  EatWheelConfig,
+  FocusTimerConfig,
+  MoodCapsuleConfig,
+} from '../../types/capability';
 
 export function Step2PlayConfig() {
   const draft = useWorkbenchStore((s) => s.draft);
@@ -47,9 +51,10 @@ export function Step2PlayConfig() {
     }
   };
 
-  // Visual editor helpers for eat_wheel
+  // Visual editor helpers for eat_wheel / mood_capsule / focus_timer
   const eatConfig = draft.committedConfig as unknown as EatWheelConfig;
   const moodConfig = draft.committedConfig as unknown as MoodCapsuleConfig;
+  const focusConfig = draft.committedConfig as unknown as FocusTimerConfig;
 
   const updateFoodItem = (index: number, patch: Partial<EatWheelConfig['foods'][number]>) => {
     const nextFoods = (eatConfig.foods ?? []).map((item, idx) =>
@@ -113,6 +118,42 @@ export function Step2PlayConfig() {
     updateStructuredConfig({
       ...moodConfig,
       moods: current.filter((_, idx) => idx !== index),
+    });
+  };
+
+  // Visual editor helpers for focus_timer
+  const updateFocusSession = (
+    index: number,
+    patch: Partial<FocusTimerConfig['sessions'][number]>
+  ) => {
+    const nextSessions = (focusConfig.sessions ?? []).map((item, idx) =>
+      idx === index ? { ...item, ...patch } : item
+    );
+    updateStructuredConfig({ ...focusConfig, sessions: nextSessions });
+  };
+
+  const addFocusSession = () => {
+    const palette = THEME_SWATCHES[(focusConfig.sessions?.length ?? 0) % THEME_SWATCHES.length];
+    const nextSessions = [
+      ...(focusConfig.sessions ?? []),
+      {
+        id: `session-${Date.now()}`,
+        label: '新专注场景',
+        tag: '节奏专注',
+        durationMin: 20,
+        accent: palette.hex,
+        encourageTip: '又完成了一轮专注，继续保持好状态！',
+      },
+    ];
+    updateStructuredConfig({ ...focusConfig, sessions: nextSessions });
+  };
+
+  const removeFocusSession = (index: number) => {
+    const current = focusConfig.sessions ?? [];
+    if (current.length <= 2) return;
+    updateStructuredConfig({
+      ...focusConfig,
+      sessions: current.filter((_, idx) => idx !== index),
     });
   };
 
@@ -226,7 +267,7 @@ export function Step2PlayConfig() {
           <div>
             <h2 className="text-sm font-semibold text-ink">玩法配置（双视图实时同步）</h2>
             <p className="mt-0.5 text-xs text-ink-muted">
-              修改菜品或情绪语录，右侧手机内的可玩能力将即时重绘
+              修改菜品、情绪语录或专注场景，右侧手机内的可玩能力将即时重绘
             </p>
           </div>
 
@@ -364,7 +405,7 @@ export function Step2PlayConfig() {
                   ))}
                 </div>
               </>
-            ) : (
+            ) : draft.templateId === 'mood_capsule' ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -435,6 +476,99 @@ export function Step2PlayConfig() {
                         onChange={(e) => updateMoodItem(idx, { quote: e.target.value })}
                         className="w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs leading-relaxed text-ink-secondary focus:border-slate-400 focus:outline-none"
                         placeholder="翻转胶囊后展示的专属治愈文案"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="complete-title-input" className="text-xs font-medium text-slate-600">
+                      完成庆祝语
+                    </label>
+                    <input
+                      id="complete-title-input"
+                      type="text"
+                      value={focusConfig.completeTitle ?? ''}
+                      onChange={(e) =>
+                        updateStructuredConfig({ ...focusConfig, completeTitle: e.target.value })
+                      }
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-ink focus:border-slate-400 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addFocusSession}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    新增专注场景
+                  </button>
+                </div>
+
+                <div className="max-h-[300px] space-y-2.5 overflow-y-auto pr-1">
+                  {(focusConfig.sessions ?? []).map((session, idx) => (
+                    <div
+                      key={session.id || idx}
+                      className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-white shadow-sm"
+                          style={{ backgroundColor: session.accent }}
+                        />
+                        <input
+                          type="text"
+                          value={session.label}
+                          aria-label={`专注场景 ${idx + 1} 名称`}
+                          onChange={(e) => updateFocusSession(idx, { label: e.target.value })}
+                          className="w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-ink focus:border-slate-400 focus:outline-none"
+                          placeholder="场景名称"
+                        />
+                        <input
+                          type="text"
+                          value={session.tag}
+                          aria-label={`专注场景 ${idx + 1} 标签`}
+                          onChange={(e) => updateFocusSession(idx, { tag: e.target.value })}
+                          className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-ink-secondary focus:border-slate-400 focus:outline-none"
+                          placeholder="场景标签"
+                        />
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            min={1}
+                            max={180}
+                            value={session.durationMin}
+                            aria-label={`专注场景 ${idx + 1} 时长（分钟）`}
+                            onChange={(e) => {
+                              const parsedNum = Number(e.target.value);
+                              updateFocusSession(idx, {
+                                durationMin: Number.isFinite(parsedNum) ? parsedNum : 1,
+                              });
+                            }}
+                            className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-xs font-medium tabular-nums text-ink focus:border-slate-400 focus:outline-none"
+                          />
+                          <span className="text-[11px] text-slate-500">分钟</span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={(focusConfig.sessions?.length ?? 0) <= 2}
+                          onClick={() => removeFocusSession(idx)}
+                          aria-label={`删除 ${session.label}`}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={session.encourageTip}
+                        aria-label={`专注场景 ${idx + 1} 完成鼓励语`}
+                        onChange={(e) => updateFocusSession(idx, { encourageTip: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-ink-secondary focus:border-slate-400 focus:outline-none"
+                        placeholder="计时结束后展示的专属鼓励语"
                       />
                     </div>
                   ))}

@@ -3,6 +3,7 @@ import type {
   CapabilityIconId,
   CapabilityZone,
   EatWheelConfig,
+  FocusTimerConfig,
   MoodCapsuleConfig,
   PresetTemplateId,
 } from '../types/capability';
@@ -206,6 +207,45 @@ export const MOOD_CAPSULE_DEFAULT_CONFIG: MoodCapsuleConfig = {
   ],
 };
 
+export const FOCUS_TIMER_DEFAULT_CONFIG: FocusTimerConfig = {
+  subtitle: '选一个当下节奏，开启不被打扰的心流时段',
+  completeTitle: '专注达成，干得漂亮',
+  sessions: [
+    {
+      id: 'deep',
+      label: '深度冲刺',
+      tag: '高效心流',
+      durationMin: 25,
+      accent: '#2F8F6B',
+      encourageTip: '25 分钟高能心流达成！记得起身喝口水，让眼睛远眺放松一下。',
+    },
+    {
+      id: 'reading',
+      label: '沉浸阅读',
+      tag: '静心充电',
+      durationMin: 15,
+      accent: '#1F8A9C',
+      encourageTip: '又吸收了一段新灵感，知识的复利正在悄悄发生。',
+    },
+    {
+      id: 'review',
+      label: '快速复盘',
+      tag: '理清思路',
+      durationMin: 10,
+      accent: '#4F5BD5',
+      encourageTip: '思路已经梳理清楚，接下来每一步都会更从容。',
+    },
+    {
+      id: 'breathe',
+      label: '呼吸小憩',
+      tag: '松弛回血',
+      durationMin: 5,
+      accent: '#D9822B',
+      encourageTip: '短暂留白是为了更好出发，现在的你电量满满。',
+    },
+  ],
+};
+
 export interface PresetRecipe {
   id: PresetTemplateId;
   badge: string;
@@ -251,6 +291,24 @@ export const PRESET_RECIPES: Record<PresetTemplateId, PresetRecipe> = {
       wakeWords: ['打开情绪胶囊', '今天有点累'],
       committedConfig: MOOD_CAPSULE_DEFAULT_CONFIG as unknown as Record<string, unknown>,
       config: MOOD_CAPSULE_DEFAULT_CONFIG as unknown as Record<string, unknown>,
+    },
+  },
+  focus_timer: {
+    id: 'focus_timer',
+    badge: '能力馆效率',
+    shortTitle: '轻专注番茄钟',
+    recommendedWakeWords: ['开始专注25分钟', '打开番茄钟', '陪我安静学习一会', '来一轮快速复盘'],
+    draft: {
+      id: 'cap-focus-timer',
+      templateId: 'focus_timer',
+      name: '轻专注番茄钟',
+      summary: '一键开启心流倒计时，伴随柔和铃声完成今日专注打卡',
+      zone: 'ability_hall',
+      icon: 'coffee',
+      themeColor: '#2F8F6B',
+      wakeWords: ['开始专注25分钟', '打开番茄钟'],
+      committedConfig: FOCUS_TIMER_DEFAULT_CONFIG as unknown as Record<string, unknown>,
+      config: FOCUS_TIMER_DEFAULT_CONFIG as unknown as Record<string, unknown>,
     },
   },
 };

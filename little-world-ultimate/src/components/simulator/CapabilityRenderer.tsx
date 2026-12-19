@@ -4,6 +4,7 @@ import { useWorkbenchStore } from '../../store/useWorkbenchStore';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 import { EntryCardView } from './EntryCardView';
 import { EatWheelApp } from './presets/EatWheelApp';
+import { FocusTimerApp } from './presets/FocusTimerApp';
 import { MoodCapsuleApp } from './presets/MoodCapsuleApp';
 
 function MobileSkeleton({ isDark }: { isDark: boolean }) {
@@ -155,8 +156,14 @@ export function CapabilityRenderer() {
                   themeColor={draft.themeColor}
                   theme={simulatorTheme}
                 />
-              ) : (
+              ) : draft.templateId === 'mood_capsule' ? (
                 <MoodCapsuleApp
+                  config={draft.committedConfig}
+                  themeColor={draft.themeColor}
+                  theme={simulatorTheme}
+                />
+              ) : (
+                <FocusTimerApp
                   config={draft.committedConfig}
                   themeColor={draft.themeColor}
                   theme={simulatorTheme}
